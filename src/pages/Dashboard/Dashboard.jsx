@@ -1,17 +1,17 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useTransactions } from '../../hooks/useTransactions'; 
 import { LogOut, Wallet, ArrowUpRight, ArrowDownRight, Activity, TrendingUp, CreditCard, X, PieChart, Filter } from 'lucide-react';
 import TransactionCard from '../../components/features/TransactionCard';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { parseISO, getMonth, getYear, getWeekOfMonth, format } from 'date-fns';
 
 const Dashboard = () => {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
   
-  const { transactions, isLoading, addTx, deleteTx } = useTransactions();
+  const { transactions, isLoading, addTx, updateTx, deleteTx } = useTransactions();
 
   const handleLogout = async () => {
     try {
@@ -26,6 +26,7 @@ const Dashboard = () => {
   const [showModal, setShowModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({ amount: "", category: "", type: "expense" });
+  const [editingTxId, setEditingTxId] = useState(null);
   const amountRef = useRef(null);
 
   // Filter Bar State
@@ -39,19 +40,34 @@ const Dashboard = () => {
     }
   }, [showModal]);
 
+  const handleEditClick = useCallback((tx) => {
+    setFormData({ amount: tx.amount, category: tx.category, type: tx.type });
+    setEditingTxId(tx.id);
+    setShowModal(true);
+  }, []);
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!formData.amount || !formData.category) return;
     
     setIsSubmitting(true);
-    await addTx({
-      amount: parseFloat(formData.amount),
-      category: formData.category,
-      type: formData.type,
-      timestamp: new Date().toISOString()
-    });
+    if (editingTxId) {
+      await updateTx(editingTxId, {
+        amount: parseFloat(formData.amount),
+        category: formData.category,
+        type: formData.type,
+      });
+    } else {
+      await addTx({
+        amount: parseFloat(formData.amount),
+        category: formData.category,
+        type: formData.type,
+        timestamp: new Date().toISOString()
+      });
+    }
     setShowModal(false);
     setFormData({ amount: "", category: "", type: "expense" });
+    setEditingTxId(null);
     setIsSubmitting(false);
   };
 
@@ -164,6 +180,12 @@ const Dashboard = () => {
             <p className="text-slate-400 mt-1">Welcome back, {currentUser?.email}</p>
           </div>
           <div className="flex items-center space-x-3 md:space-x-4">
+            <Link to="/analytics" className="text-sm font-medium text-slate-400 hover:text-white transition-colors">
+              Analytics
+            </Link>
+            <Link to="/profile" className="text-sm font-medium text-slate-400 hover:text-white transition-colors">
+              Profile
+            </Link>
             <button
               onClick={handleLogout}
               className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-slate-400 hover:text-white bg-transparent hover:bg-slate-800/50 border border-transparent hover:border-slate-700 rounded-lg transition-all"
@@ -172,7 +194,11 @@ const Dashboard = () => {
               <span>Log out</span>
             </button>
             <button 
-              onClick={() => setShowModal(true)}
+              onClick={() => {
+                setEditingTxId(null);
+                setFormData({ amount: "", category: "", type: "expense" });
+                setShowModal(true);
+              }}
               className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold rounded-lg transition-all shadow-[0_0_15px_rgba(45,212,191,0.4)] whitespace-nowrap"
             >
               + Add Transaction
@@ -362,7 +388,7 @@ const Dashboard = () => {
                       <span className="text-xs font-medium text-slate-400">{weekTxs.length} records</span>
                     </div>
                     {weekTxs.map((tx) => (
-                      <TransactionCard key={tx.id} transaction={tx} onDelete={deleteTx} />
+                      <TransactionCard key={tx.id} transaction={tx} onDelete={deleteTx} onEdit={handleEditClick} />
                     ))}
                   </div>
                 ))}
@@ -370,7 +396,7 @@ const Dashboard = () => {
             ) : (
               <div className="divide-y divide-slate-800/50">
                 {filteredTransactions.map((tx) => (
-                  <TransactionCard key={tx.id} transaction={tx} onDelete={deleteTx} />
+                  <TransactionCard key={tx.id} transaction={tx} onDelete={deleteTx} onEdit={handleEditClick} />
                 ))}
               </div>
             )}
@@ -384,12 +410,17 @@ const Dashboard = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl relative animate-in fade-in zoom-in duration-200">
             <button 
-              onClick={() => setShowModal(false)}
+              onClick={() => {
+                setShowModal(false);
+                setEditingTxId(null);
+              }}
               className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
-            <h2 className="text-xl font-bold text-white mb-6">Create Transaction</h2>
+            <h2 className="text-xl font-bold text-white mb-6">
+              {editingTxId ? "Edit Transaction" : "Create Transaction"}
+            </h2>
             
             <form onSubmit={handleFormSubmit} className="space-y-5">
               <div>
@@ -466,7 +497,7 @@ const Dashboard = () => {
                   {isSubmitting ? (
                     <Activity className="w-5 h-5 animate-spin" />
                   ) : (
-                    "Save Transaction"
+                    editingTxId ? "Update Transaction" : "Save Transaction"
                   )}
                 </button>
               </div>

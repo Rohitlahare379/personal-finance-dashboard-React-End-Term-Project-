@@ -1,7 +1,8 @@
-import { ArrowUpRight, ArrowDownRight, Trash2, LineChart } from 'lucide-react';
+import React from 'react';
+import { ArrowUpRight, ArrowDownRight, Trash2, LineChart, Edit2 } from 'lucide-react';
 
 // Demonstrates Props & Component Composition
-const TransactionCard = ({ transaction, onDelete }) => {
+const TransactionCard = ({ transaction, onDelete, onEdit }) => {
   const isIncome = transaction.type === 'income';
   const isInvestment = transaction.type === 'investment';
 
@@ -46,16 +47,25 @@ const TransactionCard = ({ transaction, onDelete }) => {
             {sign}${parseFloat(transaction.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </p>
         </div>
-        <button 
-          onClick={() => onDelete(transaction.id)}
-          className="p-2 text-slate-500 bg-slate-900 border border-slate-700 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50 rounded-lg transition-all opacity-0 group-hover:opacity-100"
-          title="Delete Transaction"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        <div className="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button 
+            onClick={() => onEdit(transaction)}
+            className="p-2 text-slate-500 bg-slate-900 border border-slate-700 hover:bg-cyan-500/20 hover:text-cyan-400 hover:border-cyan-500/50 rounded-lg transition-all"
+            title="Edit Transaction"
+          >
+            <Edit2 className="w-4 h-4" />
+          </button>
+          <button 
+            onClick={() => onDelete(transaction.id)}
+            className="p-2 text-slate-500 bg-slate-900 border border-slate-700 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50 rounded-lg transition-all"
+            title="Delete Transaction"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
 };
 
-export default TransactionCard;
+export default React.memo(TransactionCard);

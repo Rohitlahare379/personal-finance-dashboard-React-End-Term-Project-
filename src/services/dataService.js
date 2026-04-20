@@ -76,6 +76,25 @@ export const deleteTransaction = async (transactionId) => {
   }
 };
 
+/**
+ * Update an existing transaction
+ * @param {string} transactionId - Document ID of the transaction to update
+ * @param {Object} updatedData - Data to update e.g., { amount, category, type }
+ */
+export const updateTransaction = async (transactionId, updatedData) => {
+  try {
+    const transactionRef = doc(db, "transactions", transactionId);
+    await updateDoc(transactionRef, {
+      ...updatedData,
+      updatedAt: new Date().toISOString()
+    });
+    return true;
+  } catch (error) {
+    console.error("Error updating transaction: ", error);
+    throw error;
+  }
+};
+
 // ==========================================
 // ASSETS CRUD
 // ==========================================

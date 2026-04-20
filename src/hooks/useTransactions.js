@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './useAuth';
-import { getTransactions, addTransaction, deleteTransaction } from '../services/dataService';
+import { getTransactions, addTransaction, deleteTransaction, updateTransaction } from '../services/dataService';
 
 export const useTransactions = () => {
   const { currentUser } = useAuth();
@@ -27,7 +27,7 @@ export const useTransactions = () => {
   }, [fetchTransactions]);
 
   // Abstracted Create Logic
-  const addTx = async (txData) => {
+  const addTx = useCallback(async (txData) => {
     if (!currentUser?.uid) return;
     try {
       await addTransaction(currentUser.uid, txData);
@@ -35,10 +35,10 @@ export const useTransactions = () => {
     } catch (error) {
       console.error("Error adding transaction", error);
     }
-  };
+  }, [currentUser, fetchTransactions]);
 
   // Abstracted Delete Logic with Optimistic UI
-  const deleteTx = async (txId) => {
+  const deleteTx = useCallback(async (txId) => {
     // 1. Instantly update UI for snappy feel
     setTransactions((prev) => prev.filter(tx => tx.id !== txId));
     try {
@@ -49,13 +49,30 @@ export const useTransactions = () => {
       // 3. Revert if deletion fails
       fetchTransactions();
     }
-  };
+  }, [fetchTransactions]);
+
+  // Abstracted Update Logic with Optimistic UI
+  const updateTx = useCallback(async (txId, updatedData) => {
+    // 1. Optimistic UI update
+    setTransactions((prev) => 
+      prev.map(tx => tx.id === txId ? { ...tx, ...updatedData } : tx)
+    );
+    try {
+      // 2. Perform actual backend update
+      await updateTransaction(txId, updatedData);
+    } catch (error) {
+      console.error("Error updating", error);
+      // 3. Revert if update fails
+      fetchTransactions();
+    }
+  }, [fetchTransactions]);
 
   // Return the custom hook interface
   return { 
     transactions, 
     isLoading, 
-    addTx, 
+    addTx,
+    updateTx, 
     deleteTx, 
     refresh: fetchTransactions 
   };

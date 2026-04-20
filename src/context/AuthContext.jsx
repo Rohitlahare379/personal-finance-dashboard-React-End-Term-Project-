@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useMemo } from "react";
 import { 
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -41,14 +41,14 @@ export const AuthProvider = ({ children }) => {
     return () => unsubscribe();
   }, []);
 
-  const value = {
+  const value = useMemo(() => ({
     currentUser,
     isLoading,
     signup,
     login,
     googleLogin,
     logout
-  };
+  }), [currentUser, isLoading]);
 
   return (
     <AuthContext.Provider value={value}>
